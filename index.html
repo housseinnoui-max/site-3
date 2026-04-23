@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>Ecole Connect</title>
+
+<style>
+body { font-family: Arial; text-align: center; }
+input, button { margin: 5px; padding: 8px; }
+.card { border:1px solid #ccc; padding:10px; margin:10px; }
+</style>
+</head>
+
+<body>
+
+<h1>Ecole Connect</h1>
+
+<div id="login">
+  <input id="email" placeholder="Email"><br>
+  <input id="pass" placeholder="Password" type="password"><br>
+  <button onclick="login()">Login</button>
+</div>
+
+<div id="app"></div>
+
+<script>
+
+// ===== بيانات أولية =====
+if (!localStorage.users) {
+  localStorage.users = JSON.stringify([
+    {email:"parent@test.com", pass:"1234", role:"parent", children:["Ali","Sara"]},
+    {email:"teacher@test.com", pass:"1234", role:"teacher"},
+    {email:"admin@test.com", pass:"1234", role:"admin"}
+  ]);
+}
+
+if (!localStorage.grades) localStorage.grades = "[]";
+if (!localStorage.lessons) localStorage.lessons = "[]";
+
+// ===== تسجيل الدخول =====
+function login() {
+  let email = document.getElementById("email").value;
+  let pass = document.getElementById("pass").value;
+
+  let users = JSON.parse(localStorage.users);
+  let user = users.find(u => u.email===email && u.pass===pass);
+
+  if (!user) return alert("خطأ");
+
+  document.getElementById("login").style.display="none";
+
+  if (user.role==="parent") parentUI(user);
+  if (user.role==="teacher") teacherUI();
+  if (user.role==="admin") adminUI();
+}
+
+// ===== واجهة الولي =====
+function parentUI(user) {
+  let html="<h2>أبناءك</h2>";
+
+  let grades = JSON.parse(localStorage.grades);
+
+  user.children.forEach(c=>{
+    html += "<div class='card'><b>"+c+"</b><br>";
+
+    let childGrades = grades.filter(g=>g.student===c);
+
+    let sum=0;
+    childGrades.forEach(g=>{
+      html += g.subject+" : "+g.value+"<br>";
+      sum += Number(g.value);
+    });
+
+    let avg = childGrades.length ? (sum/childGrades.length).toFixed(2) : 0;
+    html += "<b>المعدل: "+avg+"</b>";
+    html += "</div>";
+  });
+
+  document.getElementById("app").innerHTML = html;
+}
+
+// ===== واجهة الأستاذ =====
+function teacherUI() {
+  document.getElementById("app").innerHTML = `
+    <h2>الأستاذ</h2>
+
+    <div class="card">
+      <h3>إضافة نقطة</h3>
+      <input id="student" placeholder="التلميذ"><br>
+      <input id="subject" placeholder="المادة"><br>
+      <input id="grade" placeholder="النقطة"><br>
+      <button onclick="addGrade()">إضافة</button>
+    </div>
+
+    <div class="card">
+      <h3>إضافة درس</h3>
+      <input id="lessonSub" placeholder="المادة"><br>
+      <input id="lessonText" placeholder="الدرس"><br>
+      <button onclick="addLesson()">إضافة</button>
+    </div>
+  `;
+}
+
+function addGrade() {
+  let grades = JSON.parse(localStorage.grades);
+
+  grades.push({
+    student: document.getElementById("student").value,
+    subject: document.getElementById("subject").value,
+    value: document.getElementById("grade").value
+  });
+
+  localStorage.grades = JSON.stringify(grades);
+  alert("تمت");
+}
+
+function addLesson() {
+  let lessons = JSON.parse(localStorage.lessons);
+
+  lessons.push({
+    subject: document.getElementById("lessonSub").value,
+    text: document.getElementById("lessonText").value
+  });
+
+  localStorage.lessons = JSON.stringify(lessons);
+  alert("تمت");
+}
+
+// ===== واجهة الادمن =====
+function adminUI() {
+  document.getElementById("app").innerHTML = `
+    <h2>Admin</h2>
+
+    <div class="card">
+      <h3>إنشاء مستخدم</h3>
+      <input id="newEmail" placeholder="Email"><br>
+      <input id="newPass" placeholder="Password"><br>
+      <select id="role">
+        <option value="parent">ولي</option>
+        <option value="teacher">أستاذ</option>
+      </select><br>
+      <button onclick="addUser()">إنشاء</button>
+    </div>
+  `;
+}
+
+function addUser() {
+  let users = JSON.parse(localStorage.users);
+
+  users.push({
+    email: document.getElementById("newEmail").value,
+    pass: document.getElementById("newPass").value,
+    role: document.getElementById("role").value,
+    children:[]
+  });
+
+  localStorage.users = JSON.stringify(users);
+  alert("تم إنشاء الحساب");
+}
+
+</script>
+
+</body>
+</html>
